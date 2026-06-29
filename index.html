@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arcade Math Challenge</title>
+    <!-- local css -->
+    <link rel="stylesheet" href="style.css" />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Google Fonts for premium retro-modern look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden transition-colors duration-300"
+  >
+    <div id="app" v-cloak class="flex-grow flex flex-col">
+      <!-- Floating Canvas for Confetti -->
+      <canvas
+        id="confetti-canvas"
+        class="absolute inset-0 pointer-events-none z-50 w-full h-full"
+      ></canvas>
+
+      <!-- Dynamic Header -->
+      <header
+        class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-4 py-3 sm:px-6"
+      >
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+          <div class="flex items-center gap-3">
+            <div
+              class="p-2 bg-gradient-to-tr from-indigo-600 to-violet-500 rounded-xl shadow-lg shadow-indigo-500/30"
+            >
+              <svg
+                class="w-6 h-6 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                />
+              </svg>
+            </div>
+            <div>
+              <h1
+                class="heading-font text-lg sm:text-xl font-bold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent"
+              >
+                MATH PULSE
+              </h1>
+              <p
+                class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-widest font-semibold"
+              >
+                Brain Speed Training
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Audio Toggle Button -->
+            <button
+              @click="toggleSound"
+              class="p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 transition-all text-slate-400 hover:text-slate-200"
+              title="Toggle Sound Effects"
+            >
+              <svg
+                v-if="soundEnabled"
+                class="w-5 h-5 text-indigo-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+                />
+              </svg>
+              <svg
+                v-else
+                class="w-5 h-5 text-slate-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zm12.914-5.243L15 13M15 9.757L18.5 13"
+                />
+              </svg>
+            </button>
+            <!-- Quick Stats Pill (Only during play) -->
+            <div
+              v-if="gameState === 'playing'"
+              class="bg-indigo-950/40 border border-indigo-800/50 rounded-full px-3 py-1 text-xs text-indigo-300 font-semibold flex items-center gap-2"
+            >
+              <span
+                class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
+              ></span>
+              Streak: {{ streak }}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Body Wrapper -->
+      <main
+        class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8 max-w-4xl mx-auto w-full"
+      >
+        <!-- CONFIGURATION SCREEN -->
+        <transition name="fade" mode="out-in">
+          <div
+            v-if="gameState === 'config'"
+            class="w-full bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden"
+          >
+            <!-- Subtle background glows -->
+            <div
+              class="absolute -top-12 -right-12 w-48 h-48 bg-indigo-600/10 rounded-full filter blur-3xl"
+            ></div>
+            <div
+              class="absolute -bottom-12 -left-12 w-48 h-48 bg-pink-600/10 rounded-full filter blur-3xl"
+            ></div>
+
+            <div class="text-center mb-8 relative">
+              <span
+                class="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider"
+              >
+                Ready to challenge your brain?
+              </span>
+              <h2
+                class="heading-font text-3xl sm:text-4xl font-extrabold text-white mt-4 tracking-tight"
+              >
+                Customize Your Training
+              </h2>
+              <p class="text-slate-400 text-sm mt-2 max-w-md mx-auto">
+                Select math operations, difficulty parameters, and adjust your
+                focus timer to begin.
+              </p>
+            </div>
+
+            <div class="space-y-6">
+              <!-- 1. Select Operators -->
+              <div>
+                <label
+                  class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-3"
+                  >1. Math Operations (Select at least one)</label
+                >
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <button
+                    v-for="op in operationsList"
+                    :key="op.name"
+                    @click="toggleOperator(op.name)"
+                    :class="[
+                                        selectedOperators.includes(op.name) 
+                                        ? 'border-indigo-500 bg-indigo-500/10 text-white shadow-lg shadow-indigo-500/10' 
+                                        : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-300'
+                                    ]"
+                    class="border p-4 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-200"
+                  >
+                    <span class="text-2xl sm:text-3xl font-bold heading-font"
+                      >{{ op.symbol }}</span
+                    >
+                    <span class="text-xs font-semibold uppercase tracking-wider"
+                      >{{ op.name }}</span
+                    >
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2. Set Difficulty -->
+              <div>
+                <label
+                  class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-3"
+                  >2. Difficulty Level</label
+                >
+                <div class="grid grid-cols-3 gap-3">
+                  <button
+                    v-for="(v, k) in difficultySettings"
+                    :key="k"
+                    @click="config.difficulty = k"
+                    :class="[
+                                        config.difficulty === k 
+                                        ? 'border-violet-500 bg-violet-500/10 text-white shadow-lg shadow-violet-500/10' 
+                                        : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-300'
+                                    ]"
+                    class="border p-3.5 rounded-2xl flex flex-col items-center justify-center transition-all duration-200"
+                  >
+                    <span
+                      class="text-sm font-bold uppercase tracking-wider capitalize"
+                      >{{ k }}</span
+                    >
+                    <span
+                      class="text-[10px] text-slate-400 mt-1 block text-center"
+                      >{{ v.desc }}</span
+                    >
+                  </button>
+                </div>
+              </div>
+
+              <!-- 3. Dynamic Adjustable Timer & Options -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                <!-- Timer Configuration -->
+                <div
+                  class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4"
+                >
+                  <div class="flex justify-between items-center mb-3">
+                    <label
+                      class="text-xs font-bold uppercase tracking-wider text-slate-400"
+                      >3. Match Timer</label
+                    >
+                    <span class="text-indigo-400 font-bold heading-font text-lg"
+                      >{{ config.timerDuration }} seconds</span
+                    >
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="180"
+                    step="5"
+                    v-model.number="config.timerDuration"
+                    class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                  />
+                  <div
+                    class="flex justify-between text-[10px] text-slate-500 mt-2 font-semibold"
+                  >
+                    <span>10s (Sprint)</span>
+                    <span>60s (Medium)</span>
+                    <span>180s (Marathon)</span>
+                  </div>
+                </div>
+
+                <!-- Additional Rules / Settings Toggle -->
+                <div
+                  class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-center gap-4"
+                >
+                  <label
+                    class="text-xs font-bold uppercase tracking-wider text-slate-400"
+                    >4. Extra Configurations</label
+                  >
+
+                  <div class="flex items-center justify-between">
+                    <div class="flex flex-col">
+                      <span class="text-xs font-bold text-slate-300"
+                        >Allow Negative Answers</span
+                      >
+                      <span class="text-[10px] text-slate-500"
+                        >Enable minus results in subtraction</span
+                      >
+                    </div>
+                    <button
+                      @click="config.allowNegatives = !config.allowNegatives"
+                      :class="config.allowNegatives ? 'bg-indigo-600' : 'bg-slate-800'"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
+                    >
+                      <span
+                        :class="config.allowNegatives ? 'translate-x-5' : 'translate-x-0'"
+                        class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                      ></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Start Button Trigger -->
+              <div class="pt-4">
+                <button
+                  @click="startCountdown"
+                  :disabled="selectedOperators.length === 0"
+                  class="w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-extrabold heading-font text-lg py-4 px-6 rounded-2xl shadow-xl shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 active:scale-[0.99] flex items-center justify-center gap-3"
+                >
+                  <span>INITIALIZE SYSTEM CHALLENGE</span>
+                  <svg
+                    class="w-5 h-5 animate-pulse"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M13 10V3L4 14h7v7l9-11h-7z"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </transition>
+
+        <!-- COUNTDOWN INTERSTITIAL SCREEN -->
+        <transition name="fade" mode="out-in">
+          <div
+            v-if="gameState === 'countdown'"
+            class="w-full max-w-md mx-auto text-center py-12"
+          >
+            <p
+              class="text-sm uppercase tracking-widest font-bold text-indigo-400 mb-2"
+            >
+              Syncing Quantum Engine...
+            </p>
+            <div
+              class="heading-font text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-violet-600 animate-ping"
+            >
+              {{ countdownTimer }}
+            </div>
+            <p class="text-slate-400 text-sm mt-8 animate-pulse">
+              Get ready to calculate!
+            </p>
+          </div>
+        </transition>
+
+        <!-- PLAYING GAME SCREEN -->
+        <transition name="fade" mode="out-in">
+          <div
+            v-if="gameState === 'playing'"
+            class="w-full bg-slate-900/60 border border-slate-800/80 rounded-3xl p-5 sm:p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden flex flex-col justify-between min-h-[480px]"
+          >
+            <!-- Top stats header inside playing card -->
+            <div
+              class="flex justify-between items-center border-b border-slate-800 pb-4 mb-6"
+            >
+              <!-- Score counter -->
+              <div class="flex items-center gap-3">
+                <div
+                  class="bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 rounded-xl text-center"
+                >
+                  <span
+                    class="text-[10px] text-indigo-400 block font-bold uppercase tracking-wide"
+                    >Points</span
+                  >
+                  <span class="text-lg font-bold text-white heading-font"
+                    >{{ score.points }}</span
+                  >
+                </div>
+                <div
+                  class="bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl text-center"
+                >
+                  <span
+                    class="text-[10px] text-emerald-400 block font-bold uppercase tracking-wide"
+                    >Accuracy</span
+                  >
+                  <span class="text-lg font-bold text-white heading-font"
+                    >{{ accuracy }}%</span
+                  >
+                </div>
+              </div>
+
+              <!-- Adjustable Timer Display -->
+              <div class="flex flex-col items-end">
+                <span
+                  class="text-[10px] text-slate-400 font-bold uppercase tracking-wide"
+                  >Time Remaining</span
+                >
+                <div class="flex items-center gap-2 mt-0.5">
+                  <svg
+                    class="w-4 h-4 text-rose-400 animate-spin"
+                    v-if="timer <= 5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  <span
+                    :class="['heading-font text-2xl font-bold tracking-tight', timer <= 5 ? 'text-rose-500 pulse-active' : 'text-indigo-400']"
+                  >
+                    {{ timer }}s
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual Progress Bar for active Timer -->
+            <div
+              class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-8"
+            >
+              <div
+                class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full transition-all duration-100"
+                :style="{ width: timerPercentage + '%' }"
+              ></div>
+            </div>
+
+            <!-- Middle Section: The Mathematical Equation -->
+            <div
+              class="flex-grow flex flex-col justify-center items-center py-6 text-center"
+            >
+              <div
+                class="relative inline-block px-12 py-6 bg-slate-950/40 border border-slate-800/80 rounded-3xl w-full max-w-md"
+              >
+                <!-- Operation Indicator Badge -->
+                <div
+                  class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-slate-800 border border-slate-700 px-4 py-1 rounded-full text-xs font-bold text-indigo-400 uppercase tracking-widest heading-font shadow-md"
+                >
+                  {{ currentQuestion.operatorName }}
+                </div>
+
+                <!-- Screen vibration trigger for wrong answers -->
+                <div
+                  :class="['transition-all duration-150', triggerShake ? 'animate-bounce text-rose-500' : '']"
+                  class="my-4"
+                >
+                  <span
+                    class="heading-font text-5xl sm:text-6xl font-extrabold tracking-tight select-none"
+                  >
+                    {{ currentQuestion.num1 }}
+                    <span class="text-indigo-400 mx-2"
+                      >{{ currentQuestion.symbol }}</span
+                    >
+                    {{ currentQuestion.num2 }}
+                  </span>
+                  <span
+                    class="heading-font text-5xl sm:text-6xl font-extrabold text-slate-500 mx-3"
+                    >=</span
+                  >
+                  <div class="mt-4 h-16 flex items-center justify-center">
+                    <span
+                      v-if="userAnswer === ''"
+                      class="text-slate-600 text-4xl sm:text-5xl font-extrabold italic tracking-widest animate-pulse"
+                      >?</span
+                    >
+                    <span
+                      v-else
+                      class="text-indigo-300 text-4xl sm:text-5xl font-black heading-font underline decoration-indigo-500 underline-offset-8"
+                    >
+                      {{ userAnswer }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Input Controls (Optimized for Mobile/Desktop Touch & Keyboard) -->
+            <div class="mt-6 space-y-4">
+              <!-- Desktop Auto-Focused Input Box (Hidden visual but captures keys automatically, plus visible mock target) -->
+              <div class="relative max-w-xs mx-auto">
+                <input
+                  type="text"
+                  ref="answerInput"
+                  v-model="userAnswer"
+                  @keyup.enter="submitAnswer"
+                  placeholder="Type answer & press Enter"
+                  class="absolute opacity-0 inset-0 w-full h-full cursor-default"
+                  inputmode="numeric"
+                  @blur="focusInput"
+                />
+                <div
+                  class="text-center text-xs text-slate-500 uppercase tracking-wider font-semibold pointer-events-none animate-pulse"
+                >
+                  Keep typing... Input is auto-focused!
+                </div>
+              </div>
+
+              <!-- Beautiful Native-Style Tactile Keypad -->
+              <div class="grid grid-cols-4 gap-2.5 max-w-sm mx-auto">
+                <button
+                  v-for="key in ['1', '2', '3', '-']"
+                  :key="key"
+                  @click="pressKey(key)"
+                  class="bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:border-slate-700 active:scale-95 text-slate-200 font-bold heading-font text-xl py-3 rounded-xl transition-all duration-150"
+                >
+                  {{ key }}
+                </button>
+                <button
+                  v-for="key in ['4', '5', '6', 'Clear']"
+                  :key="key"
+                  @click="pressKey(key)"
+                  :class="key === 'Clear' ? 'bg-rose-950/40 border-rose-900 text-rose-300 hover:bg-rose-900/60' : 'bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:border-slate-700'"
+                  class="active:scale-95 font-bold heading-font text-xl py-3 rounded-xl transition-all duration-150 border"
+                >
+                  {{ key }}
+                </button>
+                <button
+                  v-for="key in ['7', '8', '9', '0']"
+                  :key="key"
+                  @click="pressKey(key)"
+                  class="bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:border-slate-700 active:scale-95 text-slate-200 font-bold heading-font text-xl py-3 rounded-xl transition-all duration-150"
+                >
+                  {{ key }}
+                </button>
+                <button
+                  @click="submitAnswer"
+                  colspan="4"
+                  class="col-span-4 bg-indigo-600 hover:bg-indigo-500 active:scale-98 text-white font-extrabold heading-font py-3.5 rounded-xl transition-all duration-150 shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 text-base"
+                >
+                  SUBMIT SYSTEM DECISION
+                  <svg
+                    class="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Quit option -->
+              <div class="text-center pt-2">
+                <button
+                  @click="forfeitGame"
+                  class="text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors uppercase tracking-widest"
+                >
+                  Forfeit Game Session
+                </button>
+              </div>
+            </div>
+          </div>
+        </transition>
+
+        <!-- MATCH SUMMARY/RESULTS SCREEN -->
+        <transition name="fade" mode="out-in">
+          <div
+            v-if="gameState === 'summary'"
+            class="w-full bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden"
+          >
+            <div
+              class="absolute -top-12 -right-12 w-48 h-48 bg-emerald-600/10 rounded-full filter blur-3xl"
+            ></div>
+            <div
+              class="absolute -bottom-12 -left-12 w-48 h-48 bg-indigo-600/10 rounded-full filter blur-3xl"
+            ></div>
+
+            <!-- Performance Heading Card -->
+            <div class="text-center mb-8">
+              <span
+                class="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider"
+              >
+                Challenge Sequence Complete
+              </span>
+              <h2
+                class="heading-font text-3xl sm:text-4xl font-extrabold text-white mt-4 tracking-tight"
+              >
+                Challenge Summary
+              </h2>
+              <p class="text-slate-400 text-sm mt-1">
+                Excellent performance. Let's analyze your cognitive metrics.
+              </p>
+            </div>
+
+            <!-- Premium Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <!-- Score -->
+              <div
+                class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4 text-center"
+              >
+                <span
+                  class="text-slate-400 text-[10px] font-bold uppercase tracking-wider"
+                  >Final Score</span
+                >
+                <span
+                  class="block heading-font text-2xl sm:text-3xl font-black text-white mt-1"
+                  >{{ score.points }}</span
+                >
+                <span class="text-[10px] text-slate-500 mt-1 block"
+                  >Calculated dynamically</span
+                >
+              </div>
+              <!-- Accuracy -->
+              <div
+                class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4 text-center"
+              >
+                <span
+                  class="text-slate-400 text-[10px] font-bold uppercase tracking-wider"
+                  >Total Accuracy</span
+                >
+                <span
+                  class="block heading-font text-2xl sm:text-3xl font-black text-indigo-400 mt-1"
+                  >{{ accuracy }}%</span
+                >
+                <span class="text-[10px] text-slate-500 mt-1 block"
+                  >{{ score.correct }} / {{ totalAnswered }} Right</span
+                >
+              </div>
+              <!-- Max Streak -->
+              <div
+                class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4 text-center"
+              >
+                <span
+                  class="text-slate-400 text-[10px] font-bold uppercase tracking-wider"
+                  >Best Hot Streak</span
+                >
+                <span
+                  class="block heading-font text-2xl sm:text-3xl font-black text-amber-400 mt-1"
+                  >{{ score.maxStreak }}x</span
+                >
+                <span class="text-[10px] text-slate-500 mt-1 block"
+                  >Consecutive Answers</span
+                >
+              </div>
+              <!-- Speed -->
+              <div
+                class="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-4 text-center"
+              >
+                <span
+                  class="text-slate-400 text-[10px] font-bold uppercase tracking-wider"
+                  >Avg Response</span
+                >
+                <span
+                  class="block heading-font text-2xl sm:text-3xl font-black text-pink-400 mt-1"
+                  >{{ avgSpeed }}s</span
+                >
+                <span class="text-[10px] text-slate-500 mt-1 block"
+                  >Per question response</span
+                >
+              </div>
+            </div>
+
+            <!-- Performance Review History -->
+            <div class="mb-8" v-if="history.length > 0">
+              <h3
+                class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3"
+              >
+                Sequenced Review Log ({{ history.length }} Questions)
+              </h3>
+              <div
+                class="max-h-56 overflow-y-auto border border-slate-800/80 rounded-2xl bg-slate-950/40 divide-y divide-slate-800/60"
+              >
+                <div
+                  v-for="(item, idx) in history"
+                  :key="idx"
+                  class="flex items-center justify-between p-3.5 text-sm"
+                >
+                  <div class="flex items-center gap-3">
+                    <!-- Result Indicator Dot -->
+                    <span
+                      class="flex-shrink-0 w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs"
+                      :class="item.isCorrect ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'"
+                    >
+                      {{ item.isCorrect ? '✓' : '✗' }}
+                    </span>
+                    <span
+                      class="font-semibold text-slate-200 heading-font text-base"
+                      >{{ item.questionText }}</span
+                    >
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xs text-slate-400 mr-2"
+                      >Your answer:
+                      <strong
+                        :class="item.isCorrect ? 'text-emerald-400' : 'text-rose-400'"
+                        >{{ item.userAnswer || 'N/A' }}</strong
+                      >
+                    </span>
+                    <span v-if="!item.isCorrect" class="text-xs text-slate-500"
+                      >Correct:
+                      <strong class="text-slate-300"
+                        >{{ item.correctAnswer }}</strong
+                      ></span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-col sm:flex-row gap-4">
+              <button
+                @click="resetToConfig"
+                class="flex-1 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-extrabold heading-font py-4 px-6 rounded-2xl shadow-xl shadow-indigo-600/20 transition-all duration-150 text-center block"
+              >
+                RESTART SYSTEM CHALLENGE
+              </button>
+              <button
+                @click="viewPerformanceMetrics"
+                class="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white font-bold heading-font py-4 px-6 rounded-2xl transition-all duration-150"
+              >
+                Copy Results Summary
+              </button>
+            </div>
+          </div>
+        </transition>
+      </main>
+
+      <!-- Custom Notification Toast -->
+      <transition name="slide-up">
+        <div
+          v-if="toast.show"
+          class="fixed bottom-6 right-6 z-50 bg-slate-900 border border-indigo-500/30 text-slate-100 rounded-2xl py-3 px-5 shadow-xl shadow-indigo-950/50 flex items-center gap-3 max-w-sm"
+        >
+          <div class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></div>
+          <p class="text-xs font-bold tracking-wide uppercase">
+            {{ toast.message }}
+          </p>
+        </div>
+      </transition>
+
+      <!-- Footer -->
+      <footer class="border-t border-slate-900 bg-slate-950 py-4 text-center">
+        <p
+          class="text-[10px] font-bold tracking-widest text-slate-500 uppercase"
+        >
+          Designed for train your smol brain • Local Cache Mode
+        </p>
+      </footer>
+    </div>
+
+    <script src="script.js"></script>
+    <!-- Script Application Logic -->
+  </body>
+</html>
